@@ -225,6 +225,9 @@ struct switch_xml_binding {
 	struct switch_xml_binding *next;
 };
 
+#ifdef ITC_USER_AGENT_FILTER_FEATURE // add by zyp
+static switch_user_agent_filter_function_t USER_AGENT_FILTER = NULL;
+#endif
 
 static switch_xml_binding_t *BINDINGS = NULL;
 static switch_xml_t MAIN_XML_ROOT = NULL;
@@ -386,6 +389,31 @@ SWITCH_DECLARE(switch_status_t) switch_xml_bind_search_function_ret(switch_xml_s
 
 	return SWITCH_STATUS_SUCCESS;
 }
+
+#ifdef ITC_USER_AGENT_FILTER_FEATURE // add by zyp
+SWITCH_DECLARE(switch_status_t) switch_bind_user_agent_filter_lua_function(switch_user_agent_filter_function_t function)
+{
+	assert(function != NULL);
+
+	switch_thread_rwlock_wrlock(B_RWLOCK);
+	USER_AGENT_FILTER = function;
+	switch_thread_rwlock_unlock(B_RWLOCK);
+
+	return SWITCH_STATUS_SUCCESS;
+}
+
+SWITCH_DECLARE(switch_status_t) switch_user_agent_filter(_Out_ switch_bool_t *res, _In_opt_ switch_event_t *params)
+{
+	*res = SWITCH_TRUE;
+
+	switch_thread_rwlock_rdlock(B_RWLOCK);
+	if(USER_AGENT_FILTER && (USER_AGENT_FILTER(params) == SWITCH_FALSE))
+		*res = SWITCH_FALSE;
+	switch_thread_rwlock_unlock(B_RWLOCK);
+
+	return SWITCH_STATUS_SUCCESS;
+}
+#endif
 
 SWITCH_DECLARE(switch_xml_t) switch_xml_find_child(switch_xml_t node, const char *childname, const char *attrname, const char *value)
 {

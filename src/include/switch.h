@@ -35,6 +35,9 @@
 #ifndef SWITCH_H
 #define SWITCH_H
 
+#define ITC_FORWARD_MEDIA_FEATURE // add by zyp
+#define ITC_USER_AGENT_FILTER_FEATURE // add by zyp
+
 #ifdef __cplusplus
 #define SWITCH_BEGIN_EXTERN_C       extern "C" {
 #define SWITCH_END_EXTERN_C         }

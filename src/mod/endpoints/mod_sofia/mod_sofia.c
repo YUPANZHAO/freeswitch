@@ -783,6 +783,14 @@ static switch_status_t sofia_answer_channel(switch_core_session_t *session)
 				return SWITCH_STATUS_FALSE;
 			}
 		}
+
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+		if (switch_channel_test_flag(channel, CF_FORWARD_MEDIA)) {
+			// handle invite answer sdp
+			switch_core_media_patch_forward_sdp(tech_pvt->session, SWITCH_FALSE);
+		}
+#endif
+
 	} else {
 		/* This if statement check and handles the 3pcc proxy mode */
 
@@ -2369,6 +2377,12 @@ static switch_status_t sofia_receive_message(switch_core_session_t *session, swi
 								switch_core_media_proxy_remote_addr(session, NULL);
 							}
 
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+							if (switch_channel_test_flag(channel, CF_FORWARD_MEDIA)) {
+								// handle reinvite answer sdp
+								switch_core_media_patch_forward_sdp(tech_pvt->session, SWITCH_FALSE);
+							}
+#endif
 							if (sofia_use_soa(tech_pvt)) {
 								nua_respond(tech_pvt->nh, code, su_strdup(nua_handle_home(tech_pvt->nh), reason), SIPTAG_CONTACT_STR(tech_pvt->reply_contact),
 											SOATAG_USER_SDP_STR(tech_pvt->mparams.local_sdp_str),
@@ -4761,6 +4775,10 @@ static switch_call_cause_t sofia_outgoing_channel(switch_core_session_t *session
 	profile_name = data;
 
 	nchannel = switch_core_session_get_channel(nsession);
+
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+	switch_core_session_bridge(session, nsession);
+#endif
 
 	if (session) {
 		o_channel = switch_core_session_get_channel(session);

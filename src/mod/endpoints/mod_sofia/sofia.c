@@ -42,6 +42,10 @@
 #include "mod_sofia.h"
 #include <switch_ssl.h>
 
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+#include "forward-c-api.h"
+#endif
+
 extern su_log_t tport_log[];
 extern su_log_t iptsec_log[];
 extern su_log_t nea_log[];
@@ -3127,6 +3131,85 @@ switch_thread_t *launch_sofia_worker_thread(sofia_profile_t *profile)
 	return thread;
 }
 
+#ifdef ITC_USER_AGENT_FILTER_FEATURE // add by zyp
+int nta_filter_message(msg_t *msg, sip_t const *sip) {
+	switch_bool_t res = SWITCH_STATUS_SUCCESS;
+	switch_event_t *params = NULL;
+
+	if(sip == NULL) return SWITCH_TRUE;
+
+	// build params
+	switch_event_create(&params, SWITCH_EVENT_REQUEST_PARAMS);
+	switch_assert(params);
+	if(sip->sip_request) {
+		if(sip->sip_request->rq_method_name) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-request-method", sip->sip_request->rq_method_name);
+		if(sip->sip_request->rq_url->url_user) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-request-user", sip->sip_request->rq_url->url_user);
+		if(sip->sip_request->rq_url->url_host) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-request-host", sip->sip_request->rq_url->url_host);
+		if(sip->sip_request->rq_url->url_port) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-request-port", sip->sip_request->rq_url->url_port);
+		if(sip->sip_request->rq_url->url_params) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-request-params", sip->sip_request->rq_url->url_params);
+	}
+	if(sip->sip_status) {
+		char sip_status_c[6] = {0};
+		snprintf(sip_status_c, sizeof(sip_status_c), "%d", sip->sip_status->st_status);
+		switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-response-status", sip_status_c);
+	}
+	if(sip->sip_user_agent)
+		switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-user-agent", sip->sip_user_agent->g_string);
+	if(sip->sip_from) {
+		if(sip->sip_from->a_display) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-from-display", sip->sip_from->a_display);
+		if(sip->sip_from->a_url->url_user) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-from-user", sip->sip_from->a_url->url_user);
+		if(sip->sip_from->a_url->url_host) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-from-host", sip->sip_from->a_url->url_host);
+		if(sip->sip_from->a_url->url_port) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-from-port", sip->sip_from->a_url->url_port);
+		if(sip->sip_from->a_url->url_params) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-from-params", sip->sip_from->a_url->url_params);
+	}
+	if(sip->sip_to) {
+		if(sip->sip_to->a_display) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-to-display", sip->sip_to->a_display);
+		if(sip->sip_to->a_url->url_user) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-to-user", sip->sip_to->a_url->url_user);
+		if(sip->sip_to->a_url->url_host) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-to-host", sip->sip_to->a_url->url_host);
+		if(sip->sip_to->a_url->url_port) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-to-port", sip->sip_to->a_url->url_port);
+		if(sip->sip_to->a_url->url_params) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-to-params", sip->sip_to->a_url->url_params);
+	}
+	if(sip->sip_contact) {
+		if(sip->sip_contact->m_display) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-contact-display", sip->sip_contact->m_display);
+		if(sip->sip_contact->m_url->url_user) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-contact-user", sip->sip_contact->m_url->url_user);
+		if(sip->sip_contact->m_url->url_host) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-contact-host", sip->sip_contact->m_url->url_host);
+		if(sip->sip_contact->m_url->url_port) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-contact-port", sip->sip_contact->m_url->url_port);
+		if(sip->sip_contact->m_url->url_params) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-contact-params", sip->sip_contact->m_url->url_params);
+	}
+	if(sip->sip_via) {
+		if(sip->sip_via->v_host) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-via-host", sip->sip_via->v_host);
+		if(sip->sip_via->v_port) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-via-port", sip->sip_via->v_port);
+		if(sip->sip_via->v_maddr) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-via-maddr", sip->sip_via->v_maddr);
+		if(sip->sip_via->v_received) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-via-received", sip->sip_via->v_received);
+		if(sip->sip_via->v_rport) switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-via-rport", sip->sip_via->v_rport);
+	}
+	if(sip->sip_cseq && sip->sip_cseq->cs_method_name)
+		switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-cseq-method-name", sip->sip_cseq->cs_method_name);
+	if(sip->sip_call_id && sip->sip_call_id->i_id)
+		switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "sip-call-id", sip->sip_call_id->i_id);
+		
+
+	if(msg) {
+		char network_ip[80];
+		char network_port_c[6];
+		int network_port;
+		sofia_glue_get_addr(msg, network_ip, sizeof(network_ip), &network_port);
+		snprintf(network_port_c, sizeof(network_port_c), "%d", network_port);
+
+		switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "network-ip", network_ip);
+		switch_event_add_header_string(params, SWITCH_STACK_BOTTOM, "network-port", network_port_c);
+	}
+
+	// execute lua scripts to check user agent
+	switch_user_agent_filter(&res, params);
+	
+	if (params)
+		switch_event_destroy(&params);
+
+	return res;
+}
+#endif
+
 void *SWITCH_THREAD_FUNC sofia_profile_thread_run(switch_thread_t *thread, void *obj)
 {
 	sofia_profile_t *profile = (sofia_profile_t *) obj;
@@ -3373,6 +3456,10 @@ void *SWITCH_THREAD_FUNC sofia_profile_thread_run(switch_thread_t *thread, void 
 				   TAG_END());
 
 	switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_DEBUG, "Set params for %s\n", profile->name);
+
+#ifdef ITC_USER_AGENT_FILTER_FEATURE // add by zyp
+	nta_agent_set_cfm(nua_get_agent(profile->nua), nta_filter_message);
+#endif
 
 	if (sofia_test_pflag(profile, PFLAG_AUTO_ASSIGN_PORT) || sofia_test_pflag(profile, PFLAG_AUTO_ASSIGN_TLS_PORT)) {
 		sip_via_t *vias = nta_agent_via(nua_get_agent(profile->nua));
@@ -5059,7 +5146,24 @@ switch_status_t config_sofia(sofia_config_t reload, char *profile_name)
 						} else {
 							sofia_clear_flag(profile, TFLAG_PROXY_MEDIA);
 						}
-					} else if (!strcasecmp(var, "force-subscription-expires") && !zstr(val)) {
+					} 
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+					else if (!strcasecmp(var, "inbound-forward-media")) {
+						if (switch_true(val)) {
+							sofia_set_flag(profile, TFLAG_INB_NOMEDIA);
+							sofia_set_flag(profile, TFLAG_FORWARD_MEDIA);
+							forward_media_event_loop_run(0);
+						} else if(val && !strcasecmp(val, "sdp_change_only")) {
+							sofia_set_flag(profile, TFLAG_INB_NOMEDIA);
+							sofia_set_flag(profile, TFLAG_FORWARD_MEDIA);
+							forward_media_event_loop_run(1);
+						} else {
+							sofia_clear_flag(profile, TFLAG_INB_NOMEDIA);
+							sofia_clear_flag(profile, TFLAG_FORWARD_MEDIA);
+						}
+					}
+#endif
+					else if (!strcasecmp(var, "force-subscription-expires") && !zstr(val)) {
 						int tmp = atoi(val);
 						if (tmp > 0) {
 							profile->force_subscription_expires = tmp;
@@ -5239,6 +5343,10 @@ switch_status_t config_sofia(sofia_config_t reload, char *profile_name)
 							ip = strcasecmp(val, "auto") ? val : mod_sofia_globals.guess_ip;
 						}
 						profile->sipip = switch_core_strdup(profile->pool, ip);
+						
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+						forward_media_add_local_ip(profile->sipip);
+#endif
 					} else if (!strcasecmp(var, "ext-sip-port") && val) {
 						int tmp = atoi(val);
 						if (tmp > 0) profile->extsipport = (switch_port_t)tmp;
@@ -11142,6 +11250,12 @@ void sofia_handle_sip_i_invite(switch_core_session_t *session, nua_t *nua, sofia
 	if (sofia_test_flag(tech_pvt, TFLAG_PROXY_MEDIA)) {
 		switch_channel_set_flag(channel, CF_PROXY_MEDIA);
 	}
+
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+	if (sofia_test_flag(tech_pvt, TFLAG_FORWARD_MEDIA)) {
+		switch_channel_set_flag(channel, CF_FORWARD_MEDIA);
+	}
+#endif
 
 	if (sip->sip_subject && sip->sip_subject->g_string) {
 		switch_channel_set_variable(channel, "sip_subject", sip->sip_subject->g_string);

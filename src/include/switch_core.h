@@ -43,6 +43,10 @@
 
 #include <switch.h>
 
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+#include "forward-c-api.h"
+#endif
+
 SWITCH_BEGIN_EXTERN_C
 #define SWITCH_MAX_CORE_THREAD_SESSION_OBJS 128
 #define SWITCH_MAX_STREAMS 128
@@ -855,7 +859,11 @@ SWITCH_DECLARE(switch_status_t) switch_core_session_thread_launch(_In_ switch_co
 SWITCH_DECLARE(switch_status_t) switch_thread_pool_launch_thread(switch_thread_data_t **tdp);
 SWITCH_DECLARE(switch_status_t) switch_core_session_thread_pool_launch(switch_core_session_t *session);
 SWITCH_DECLARE(switch_status_t) switch_thread_pool_wait(switch_thread_data_t *td, int ms);
-																
+
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+SWITCH_DECLARE(void) switch_core_session_bridge(switch_core_session_t *session, switch_core_session_t *peer_session);
+#endif
+
 /*!
   \brief Retrieve a pointer to the channel object associated with a given session
   \param session the session to retrieve from

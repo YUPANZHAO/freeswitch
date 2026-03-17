@@ -430,6 +430,10 @@ SWITCH_DECLARE(switch_status_t) switch_xml_bind_search_function_ret(_In_ switch_
 																	_In_opt_ void *user_data, switch_xml_binding_t **ret_binding);
 #define switch_xml_bind_search_function(_f, _s, _u) switch_xml_bind_search_function_ret(_f, _s, _u, NULL)
 
+#ifdef ITC_USER_AGENT_FILTER_FEATURE // add by zyp
+SWITCH_DECLARE(switch_status_t) switch_bind_user_agent_filter_lua_function(_In_ switch_user_agent_filter_function_t function);
+SWITCH_DECLARE(switch_status_t) switch_user_agent_filter(_Out_ switch_bool_t *res, _In_opt_ switch_event_t *params);
+#endif
 
 SWITCH_DECLARE(switch_status_t) switch_xml_unbind_search_function(_In_ switch_xml_binding_t **binding);
 SWITCH_DECLARE(switch_status_t) switch_xml_unbind_search_function_ptr(_In_ switch_xml_search_function_t function);

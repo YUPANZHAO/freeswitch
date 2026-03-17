@@ -68,6 +68,10 @@
 #define SWITCH_BUFFER_BLOCK_FRAMES 25
 #define SWITCH_BUFFER_START_FRAMES 50
 
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+#include "forward-c-api.h"
+#endif
+
 typedef enum {
 	SSF_NONE = 0,
 	SSF_DESTROYED = (1 << 0),
@@ -170,6 +174,11 @@ struct switch_core_session {
 	switch_buffer_t *text_line_buffer;
 	switch_mutex_t *text_mutex;
 	const char *external_id;
+
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+	forward_media_session_t* forward_session;
+#endif
+
 };
 
 struct switch_media_bug {

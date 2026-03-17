@@ -189,6 +189,11 @@ SWITCH_BEGIN_EXTERN_C
 #define SWITCH_CACHE_SPEECH_HANDLES_OBJ_NAME "__cache_speech_handles_obj__"
 #define SWITCH_BYPASS_MEDIA_VARIABLE "bypass_media"
 #define SWITCH_PROXY_MEDIA_VARIABLE "proxy_media"
+
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+#define SWITCH_FORWARD_MEDIA_VARIABLE "forward_media"
+#endif
+
 #define SWITCH_ENDPOINT_DISPOSITION_VARIABLE "endpoint_disposition"
 #define SWITCH_HOLD_MUSIC_VARIABLE "hold_music"
 #define SWITCH_TEMP_HOLD_MUSIC_VARIABLE "temp_hold_music"
@@ -1641,6 +1646,9 @@ typedef enum {
 	CF_VIDEO_READ_TAPPED,
 	CF_VIDEO_WRITE_TAPPED,
 	CF_DEVICES_CHANGED,
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+	CF_FORWARD_MEDIA,
+#endif
 	/* WARNING: DO NOT ADD ANY FLAGS BELOW THIS LINE */
 	/* IF YOU ADD NEW ONES CHECK IF THEY SHOULD PERSIST OR ZERO THEM IN switch_core_session.c switch_core_session_request_xml() */
 	CF_FLAG_MAX
@@ -2586,6 +2594,10 @@ typedef switch_xml_t(*switch_xml_open_root_function_t) (uint8_t reload, const ch
 typedef switch_xml_t(*switch_xml_search_function_t) (const char *section,
 													 const char *tag_name, const char *key_name, const char *key_value, switch_event_t *params,
 													 void *user_data);
+
+#ifdef ITC_USER_AGENT_FILTER_FEATURE // add by zyp
+typedef switch_bool_t(*switch_user_agent_filter_function_t) (switch_event_t *params);
+#endif
 
 struct switch_hashtable;
 struct switch_hashtable_iterator;

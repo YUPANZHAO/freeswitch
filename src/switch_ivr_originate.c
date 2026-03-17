@@ -2177,6 +2177,18 @@ SWITCH_DECLARE(switch_status_t) switch_ivr_originate(switch_core_session_t *sess
 		proxy_media = switch_channel_get_variable(caller_channel, SWITCH_PROXY_MEDIA_VARIABLE);
 		bypass_media = switch_channel_get_variable(caller_channel, SWITCH_BYPASS_MEDIA_VARIABLE);
 
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+		const char *forward_media = NULL;
+		forward_media = switch_channel_get_variable(caller_channel, SWITCH_FORWARD_MEDIA_VARIABLE);
+		if(!zstr(forward_media)) {
+			if(switch_true(forward_media)) {
+				switch_channel_set_flag(caller_channel, CF_FORWARD_MEDIA);
+			}else if (switch_channel_test_flag(caller_channel, CF_FORWARD_MEDIA)) {
+				switch_channel_clear_flag(caller_channel, CF_FORWARD_MEDIA);
+			}
+		}
+#endif
+
 		if (!zstr(proxy_media)) {
 			if (switch_true(proxy_media)) {
 				switch_channel_set_flag(caller_channel, CF_PROXY_MEDIA);

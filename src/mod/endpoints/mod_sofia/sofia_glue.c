@@ -1605,6 +1605,13 @@ switch_status_t sofia_glue_do_invite(switch_core_session_t *session)
 		switch_core_media_patch_sdp(tech_pvt->session);
 	}
 
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+	if (switch_channel_test_flag(channel, CF_FORWARD_MEDIA)) {
+		// handle incomming (re)invite sdp
+		switch_core_media_patch_forward_sdp(tech_pvt->session, SWITCH_TRUE);
+	}
+#endif
+
 	if (!zstr(tech_pvt->dest)) {
 		if (!dst) {
 			dst = sofia_glue_get_destination(tech_pvt->dest);

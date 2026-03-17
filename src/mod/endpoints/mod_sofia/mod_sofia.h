@@ -365,6 +365,9 @@ typedef enum {
 	TFLAG_KEEPALIVE,
 	TFLAG_SKIP_EARLY,
 	TFLAG_100_UEPOCH_SET,
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+	TFLAG_FORWARD_MEDIA,
+#endif
 	/* No new flags below this line */
 	TFLAG_MAX
 } TFLAGS;

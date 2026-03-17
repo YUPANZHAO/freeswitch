@@ -45,6 +45,9 @@ SWITCH_MODULE_DEFINITION_EX(mod_lua, mod_lua_load, mod_lua_shutdown, NULL, SMODF
 static struct {
 	switch_memory_pool_t *pool;
 	char *xml_handler;
+#ifdef ITC_USER_AGENT_FILTER_FEATURE // add by zyp
+	char *user_agent_filter;
+#endif
 } globals;
 
 int luaopen_freeswitch(lua_State * L);
@@ -297,6 +300,44 @@ static switch_xml_t lua_fetch(const char *section,
 	return xml;
 }
 
+#ifdef ITC_USER_AGENT_FILTER_FEATURE // add by zyp
+static switch_bool_t lua_user_agent_filter(switch_event_t *params)
+{
+	switch_bool_t result = SWITCH_FALSE;
+	char *mycmd = NULL;
+	lua_State *L = NULL;
+
+	if (!zstr(globals.user_agent_filter)) {
+		L = lua_init();
+		int error;
+
+		mycmd = strdup(globals.user_agent_filter);
+		switch_assert(mycmd);
+
+		lua_newtable(L);
+
+		if (params) {
+			mod_lua_conjure_event(L, params, "params", 1);
+		}
+
+		if((error = lua_parse_and_execute(L, mycmd, NULL))){
+		    switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_ERROR, "LUA script parse/execute error!\n");
+		    goto end;
+		}
+
+		lua_getglobal(L, "ALLOW_HANDLE");
+		int allow = lua_tonumber(L, -1);
+		if(allow) result = SWITCH_TRUE;
+	}
+
+ end:
+	switch_safe_free(mycmd);
+	if (L) {
+		lua_uninit(L);
+	}
+	return result;
+}
+#endif
 
 static void lua_event_handler(switch_event_t *event);
 
@@ -339,6 +380,15 @@ static switch_status_t do_config(void)
 				}
 				path_stream.write_function(&path_stream, "%s", val);
 			}
+#ifdef ITC_USER_AGENT_FILTER_FEATURE // add by zyp
+			else if (!strcmp(var, "user_agent_filter")) {
+				if (!zstr(val)) {
+					switch_log_printf(SWITCH_CHANNEL_LOG, SWITCH_LOG_INFO, "binding '%s' to user_agent_filter\n", val);
+					globals.user_agent_filter = switch_core_strdup(globals.pool, val);
+					switch_bind_user_agent_filter_lua_function(lua_user_agent_filter);
+				}
+			}
+#endif
 		}
 
 		for (hook = switch_xml_child(settings, "hook"); hook; hook = hook->next) {

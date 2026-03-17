@@ -40,6 +40,10 @@
 #include <sofia-sip/sdp.h>
 #include <sofia-sip/su.h>
 
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+#include "forward-c-api.h"
+#endif
+
 #include <stdbool.h>
 
 static switch_t38_options_t * switch_core_media_process_udptl(switch_core_session_t *session, sdp_session_t *sdp, sdp_media_t *m);
@@ -11921,7 +11925,54 @@ SWITCH_DECLARE(void) switch_core_media_set_udptl_image_sdp(switch_core_session_t
 
 }
 
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+SWITCH_DECLARE(void) switch_core_media_patch_forward_sdp(switch_core_session_t *session, switch_bool_t is_invite)
+{
+	// parse sdp
+	switch_size_t len;
+	char *p;
+	char *new_sdp;
+	switch_media_handle_t *smh;
+	int r;
 
+	switch_assert(session);
+
+	if (!(smh = session->media_handle)) {
+		return;
+	}
+
+	if (zstr(smh->mparams->local_sdp_str)) {
+		return;
+	}
+
+	len = strlen(smh->mparams->local_sdp_str) * 2;
+
+	p = smh->mparams->local_sdp_str;
+	new_sdp = switch_core_session_alloc(session, len);
+
+	const char* rtpip = smh->mparams->rtpip;
+	const char* extrtpip = smh->mparams->extrtpip;
+	const char* remote_ip = smh->mparams->remote_ip;
+	const char* local_network = smh->mparams->local_network;
+	const char* choose_ip =  extrtpip ? extrtpip : rtpip;
+
+	if(remote_ip && local_network && switch_check_network_list_ip(remote_ip, local_network)) {
+		choose_ip = rtpip;
+	}
+
+	if(is_invite) {
+		r = forward_media_parse_invite_sdp(session->forward_session, p, choose_ip, choose_ip, new_sdp);
+	}else {
+		r = forward_media_parse_answer_sdp(session->forward_session, p, choose_ip, choose_ip, new_sdp);
+	}
+	if(r != 0) return;
+
+	switch_log_printf(SWITCH_CHANNEL_SESSION_LOG(session), SWITCH_LOG_DEBUG, "%s Patched SDP\n---\n%s\n+++\n%s\n",
+					  switch_channel_get_name(session->channel), smh->mparams->local_sdp_str, new_sdp);
+
+	switch_core_media_set_local_sdp(session, new_sdp, SWITCH_FALSE);
+}
+#endif
 
 //?
 SWITCH_DECLARE(void) switch_core_media_patch_sdp(switch_core_session_t *session)

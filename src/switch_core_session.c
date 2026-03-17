@@ -37,6 +37,10 @@
 #include "switch_core.h"
 #include "private/switch_core_pvt.h"
 
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+#include "forward-c-api.h"
+#endif
+
 #define DEBUG_THREAD_POOL
 
 struct switch_session_manager session_manager;
@@ -743,6 +747,12 @@ SWITCH_DECLARE(switch_call_cause_t) switch_core_session_outgoing_channel(switch_
 				}
 			}
 
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+			if (switch_channel_test_flag(channel, CF_FORWARD_MEDIA)) {
+				switch_channel_set_flag(peer_channel, CF_FORWARD_MEDIA);
+			}
+#endif
+
 			if (profile) {
 				if ((cloned_profile = switch_caller_profile_clone(*new_session, profile)) != 0) {
 					switch_channel_set_originator_caller_profile(peer_channel, cloned_profile);
@@ -1427,6 +1437,12 @@ SWITCH_DECLARE(void) switch_core_session_reset(switch_core_session_t *session, s
 	switch_channel_clear_flag(channel, CF_BREAK);
 }
 
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+SWITCH_DECLARE(void) switch_core_session_bridge(switch_core_session_t *session, switch_core_session_t *peer_session)
+{
+	forward_media_bridge(session->forward_session, peer_session->forward_session);
+}
+#endif
 
 SWITCH_DECLARE(switch_channel_t *) switch_core_session_get_channel(switch_core_session_t *session)
 {
@@ -1763,6 +1779,14 @@ static void *SWITCH_THREAD_FUNC switch_core_session_thread(switch_thread_t *thre
 					  session->id, switch_channel_get_name(session->channel));
 
 	switch_set_flag(session, SSF_DESTROYABLE);
+
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+	if(session->forward_session) {
+		forward_media_session_delete(session->forward_session);
+		session->forward_session = NULL;
+	}
+#endif
+
 	switch_core_session_destroy(&session);
 	return NULL;
 }
@@ -2442,6 +2466,10 @@ SWITCH_DECLARE(switch_core_session_t *) switch_core_session_request_uuid(switch_
 
 	session = switch_core_alloc(usepool, sizeof(*session));
 	session->pool = usepool;
+
+#ifdef ITC_FORWARD_MEDIA_FEATURE // add by zyp
+	session->forward_session = forward_media_session_new((void*) session);
+#endif
 
 	switch_core_memory_pool_set_data(session->pool, "__session", session);
 
